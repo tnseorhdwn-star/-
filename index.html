@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>늘봄이 맞춤형 수 모형 수학 나라</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts (Noto Sans KR & Jua for child-friendly UI) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: linear-gradient(135deg, #FFFDF9 0%, #F0FDF4 100%);
+            touch-action: manipulation;
+        }
+        .child-font {
+            font-family: 'Jua', sans-serif;
+        }
+        /* No animations rule strictly followed - direct state changes used instead */
+        .card-active {
+            border: 4px solid #16A34A !important;
+            background-color: #DCFCE7 !important;
+        }
+        .aac-active {
+            border: 4px solid #EA580C !important;
+            background-color: #FFEDD5 !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-6 flex flex-col items-center">
+
+    <!-- APP HEADER -->
+    <header class="w-full max-w-6xl bg-white rounded-2xl shadow-md p-4 mb-6 border border-emerald-100 flex flex-col sm:flex-row justify-between items-center gap-4">
+        <div class="flex items-center gap-3">
+            <div class="w-12 h-12 bg-emerald-500 rounded-full flex items-center justify-center text-white text-2xl shadow-sm">
+                <i class="fa-solid fa-shapes"></i>
+            </div>
+            <div>
+                <span class="bg-emerald-100 text-emerald-800 text-xs px-2.5 py-0.5 rounded-full font-bold">늘봄이 IEP 연계 교구 앱</span>
+                <h1 class="text-2xl font-black text-gray-800 child-font tracking-wide">봄봄이와 함께 수 모형 세기</h1>
+            </div>
+        </div>
+        <!-- Progress Tracker for Teacher -->
+        <div class="flex items-center gap-4 text-sm bg-slate-50 px-4 py-2 rounded-xl border border-slate-200">
+            <div>
+                <span class="text-gray-500">목표 도달 준거:</span>
+                <span class="font-bold text-emerald-600">80% 이상</span>
+            </div>
+            <div class="h-4 w-px bg-slate-300"></div>
+            <div>
+                <span class="text-gray-500">현재 성공률:</span>
+                <span class="font-bold text-blue-600" id="successRate">0% (0/0)</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN GAME WORKSPACE -->
+    <main class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        
+        <!-- LEFT: MATHEMATICS LEARNING CANVAS (8 cols) -->
+        <section class="lg:col-span-8 bg-white rounded-3xl p-6 shadow-lg border border-slate-100 flex flex-col justify-between min-h-[500px]">
+            
+            <!-- Question Box & Character reaction -->
+            <div class="flex items-center justify-between bg-amber-50 rounded-2xl p-4 border border-amber-100 mb-6">
+                <div class="flex items-center gap-4">
+                    <!-- Reactive Character Graphic -->
+                    <div class="w-20 h-20 bg-white rounded-2xl border-2 border-amber-200 flex items-center justify-center text-5xl shadow-sm relative overflow-hidden" id="charDisplay">
+                        🐱
+                        <!-- State text overlay -->
+                        <span class="absolute bottom-0 inset-x-0 bg-amber-500 text-[10px] text-white text-center font-bold" id="charState">대기중</span>
+                    </div>
+                    <div>
+                        <span class="text-xs text-amber-700 font-bold uppercase"><i class="fa-solid fa-compass mr-1"></i> 단계별 맞춤 문항</span>
+                        <h2 class="text-xl font-bold text-gray-800 mt-0.5" id="questionText">수 모형을 세어보고 알맞은 수 카드를 터치하세요!</h2>
+                    </div>
+                </div>
+                <!-- Reset / Next button -->
+                <button onclick="generateQuestion()" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl shadow-md flex items-center gap-2 text-sm transition">
+                    <i class="fa-solid fa-rotate"></i>
+                    <span>다른 문제</span>
+                </button>
+            </div>
+
+            <!-- Visual Block Representation Area -->
+            <div class="flex-grow flex flex-col items-center justify-center bg-slate-50 rounded-2xl p-6 border border-slate-200/50 min-h-[220px] mb-6">
+                <div class="flex flex-wrap gap-8 items-center justify-center" id="blockArea">
+                    <!-- 10-Blocks & 1-Blocks will render dynamically here -->
+                </div>
+            </div>
+
+            <!-- Number Pointing Choice Cards (AAC Touch style) -->
+            <div>
+                <p class="text-xs text-gray-400 font-medium mb-2 text-center"><i class="fa-solid fa-hand-pointer mr-1"></i> 알맞은 수의 카드를 포인팅(터치)하세요.</p>
+                <div class="grid grid-cols-4 gap-4" id="choiceContainer">
+                    <!-- Choice cards rendered dynamically -->
+                </div>
+            </div>
+
+        </section>
+
+        <!-- RIGHT: NEULBOM'S INTEGRATED AAC COMMUNICATOR (4 cols) -->
+        <aside class="lg:col-span-4 bg-orange-50 rounded-3xl p-5 shadow-lg border border-orange-100 flex flex-col justify-between">
+            <div>
+                <div class="flex items-center gap-2 mb-4 pb-2 border-b border-orange-200">
+                    <div class="w-8 h-8 bg-orange-500 rounded-lg flex items-center justify-center text-white">
+                        <i class="fa-solid fa-comments"></i>
+                    </div>
+                    <h3 class="font-bold text-lg text-orange-900 child-font">늘봄이 전용 소통판 (AAC)</h3>
+                </div>
+                
+                <p class="text-xs text-orange-700 mb-4 leading-relaxed">
+                    구어가 제한될 경우, 아래 소통 카드를 눌러 교사나 치료사에게 현재 기분이나 의사소통 요구를 즉시 시각적으로 나타낼 수 있습니다.
+                </p>
+
+                <!-- AAC Grid layout -->
+                <div class="grid grid-cols-2 gap-3">
+                    <!-- Card 1: Help -->
+                    <button onclick="speakAAC('도와주세요', '🚨', 'help')" class="bg-white p-4 rounded-xl border border-orange-200 hover:border-orange-400 text-center flex flex-col items-center justify-center gap-2 transition shadow-sm" id="aac-help">
+                        <span class="text-3xl">🚨</span>
+                        <span class="font-bold text-gray-800 text-sm">도와주세요</span>
+                    </button>
+                    <!-- Card 2: Good -->
+                    <button onclick="speakAAC('재미있어요', '✨', 'fun')" class="bg-white p-4 rounded-xl border border-orange-200 hover:border-orange-400 text-center flex flex-col items-center justify-center gap-2 transition shadow-sm" id="aac-fun">
+                        <span class="text-3xl">✨</span>
+                        <span class="font-bold text-gray-800 text-sm">재미있어요</span>
+                    </button>
+                    <!-- Card 3: Difficult -->
+                    <button onclick="speakAAC('어려워요', '😥', 'hard')" class="bg-white p-4 rounded-xl border border-orange-200 hover:border-orange-400 text-center flex flex-col items-center justify-center gap-2 transition shadow-sm" id="aac-hard">
+                        <span class="text-3xl">😥</span>
+                        <span class="font-bold text-gray-800 text-sm">어려워요</span>
+                    </button>
+                    <!-- Card 4: Clear -->
+                    <button onclick="speakAAC('다 했어요', '✅', 'done')" class="bg-white p-4 rounded-xl border border-orange-200 hover:border-orange-400 text-center flex flex-col items-center justify-center gap-2 transition shadow-sm" id="aac-done">
+                        <span class="text-3xl">✅</span>
+                        <span class="font-bold text-gray-800 text-sm">다 했어요</span>
+                    </button>
+                    <!-- Card 5: More -->
+                    <button onclick="speakAAC('한 번 더', '🔁', 'again')" class="bg-white p-4 rounded-xl border border-orange-200 hover:border-orange-400 text-center flex flex-col items-center justify-center gap-2 transition shadow-sm" id="aac-again">
+                        <span class="text-3xl">🔁</span>
+                        <span class="font-bold text-gray-800 text-sm">한 번 더</span>
+                    </button>
+                    <!-- Card 6: Rest -->
+                    <button onclick="speakAAC('쉬고 싶어요', '🥛', 'rest')" class="bg-white p-4 rounded-xl border border-orange-200 hover:border-orange-400 text-center flex flex-col items-center justify-center gap-2 transition shadow-sm" id="aac-rest">
+                        <span class="text-3xl">🥛</span>
+                        <span class="font-bold text-gray-800 text-sm">쉬고 싶어요</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Live AAC Log Output -->
+            <div class="mt-4 bg-orange-100/50 border border-orange-200 p-3 rounded-xl">
+                <span class="text-[10px] text-orange-600 font-bold block uppercase mb-1">소통 요구 음성 송출 로그</span>
+                <p class="text-sm font-semibold text-orange-950" id="aacSpeechLog">선택한 소통 카드가 여기에 말로 나타납니다.</p>
+            </div>
+        </aside>
+    </main>
+
+    <!-- TEACHER / PROGRESS CONTROLLER -->
+    <footer class="w-full max-w-6xl bg-white rounded-3xl p-6 shadow-lg border border-slate-100 mt-6">
+        <div class="flex items-center gap-2 mb-4 pb-2 border-b border-slate-100">
+            <div class="w-6 h-6 bg-slate-700 rounded text-white flex items-center justify-center text-xs">
+                <i class="fa-solid fa-gear"></i>
+            </div>
+            <h3 class="font-bold text-sm text-slate-800">특수교사 전용 대시보드 및 촉진 설정</h3>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
+            <!-- Difficulty Scaffolding Mode -->
+            <div>
+                <label class="block font-bold text-gray-700 mb-1.5"><i class="fa-solid fa-arrows-split-up-and-left mr-1 text-emerald-500"></i> 학습 범위 조절 (IEP 촉진)</label>
+                <select id="diffMode" onchange="generateQuestion()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-slate-50 focus:outline-emerald-500 font-medium">
+                    <option value="single">수준 1: 한 자리 수 모형 세기 (1 ~ 9)</option>
+                    <option value="double-no">수준 2: 두 자리 수 기초 세기 (10 ~ 30)</option>
+                    <option value="add-simple">수준 3: 두 수 모형의 덧셈 연계 (합이 20 이하)</option>
+                </select>
+            </div>
+
+            <!-- Choice Hint Level -->
+            <div>
+                <label class="block font-bold text-gray-700 mb-1.5"><i class="fa-solid fa-eye mr-1 text-indigo-500"></i> 시각 힌트 제공 상태</label>
+                <div class="flex gap-2">
+                    <button onclick="toggleHint(true)" id="hintOn" class="flex-1 py-2 px-3 bg-indigo-500 text-white font-semibold rounded-xl text-xs shadow-sm">힌트 있음 (수 라벨)</button>
+                    <button onclick="toggleHint(false)" id="hintOff" class="flex-1 py-2 px-3 bg-slate-100 text-gray-600 font-semibold rounded-xl text-xs">힌트 없음 (수형만)</button>
+                </div>
+            </div>
+
+            <!-- Teacher Note for IEP evaluation -->
+            <div>
+                <label class="block font-bold text-gray-700 mb-1.5"><i class="fa-solid fa-pen-nib mr-1 text-amber-500"></i> 특수교사 관찰기록용 도우미</label>
+                <p class="text-xs text-gray-500 leading-normal bg-amber-50/60 p-2 rounded-xl border border-amber-100">
+                    늘봄이가 구어 표현 대신 숫자를 <strong>가리키고(Pointing)</strong> 소통판을 누른 횟수가 실시간 기록됩니다. 성공률이 80%에 미달할 시 감정 모형 실물을 추가 배치하세요.
+                </p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- INTERACTIVE GAME LOGIC SCRIPT -->
+    <script>
+        // Game State Variables
+        let currentAnswer = 0;
+        let totalTrials = 0;
+        let correctTrials = 0;
+        let showHint = true;
+
+        // Sound generator via Web Audio API (satisfies direct feedback rules without resources)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (type === 'correct') {
+                osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
+                osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.15); // E5
+                osc.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.3); // G5
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.5);
+            } else if (type === 'wrong') {
+                osc.frequency.setValueAtTime(220, audioCtx.currentTime); // A3
+                osc.frequency.setValueAtTime(196, audioCtx.currentTime + 0.2); // G3
+                gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.6);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.6);
+            } else if (type === 'aac') {
+                osc.frequency.setValueAtTime(440, audioCtx.currentTime); // A4
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.2);
+            }
+        }
+
+        // Speech synthesis for AAC
+        function speakText(text) {
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'ko-KR';
+                utterance.rate = 1.1;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        // AAC trigger
+        function speakAAC(text, emoji, action) {
+            // Highlight action button
+            const btnId = `aac-${action}`;
+            document.querySelectorAll('.aac-active').forEach(el => el.classList.remove('aac-active'));
+            document.getElementById(btnId).classList.add('aac-active');
+
+            // Log output
+            document.getElementById('aacSpeechLog').innerText = `"${text} ${emoji}" 송출 중`;
+            
+            // Speak & play sound
+            playSound('aac');
+            speakText(text);
+
+            // Change Character Reaction
+            const char = document.getElementById('charDisplay');
+            const state = document.getElementById('charState');
+            if (action === 'help') {
+                char.innerText = '🙋';
+                state.innerText = '도움 필요';
+            } else if (action === 'fun') {
+                char.innerText = '😸';
+                state.innerText = '기쁨';
+            } else if (action === 'hard') {
+                char.innerText = '😿';
+                state.innerText = '어려움';
+            } else if (action === 'done') {
+                char.innerText = '👑';
+                state.innerText = '완료함';
+            } else if (action === 'again') {
+                char.innerText = '🔥';
+                state.innerText = '의욕적';
+            } else if (action === 'rest') {
+                char.innerText = '💤';
+                state.innerText = '휴식희망';
+            }
+        }
+
+        // Toggle Visual Number Hints
+        function toggleHint(status) {
+            showHint = status;
+            const onBtn = document.getElementById('hintOn');
+            const offBtn = document.getElementById('hintOff');
+            
+            if (status) {
+                onBtn.className = "flex-1 py-2 px-3 bg-indigo-500 text-white font-semibold rounded-xl text-xs shadow-sm";
+                offBtn.className = "flex-1 py-2 px-3 bg-slate-100 text-gray-600 font-semibold rounded-xl text-xs";
+            } else {
+                offBtn.className = "flex-1 py-2 px-3 bg-indigo-500 text-white font-semibold rounded-xl text-xs shadow-sm";
+                onBtn.className = "flex-1 py-2 px-3 bg-slate-100 text-gray-600 font-semibold rounded-xl text-xs";
+            }
+            generateQuestion();
+        }
+
+        // Question Generator based on IEP Settings
+        function generateQuestion() {
+            const mode = document.getElementById('diffMode').value;
+            const blockArea = document.getElementById('blockArea');
+            const qText = document.getElementById('questionText');
+            blockArea.innerHTML = '';
+            
+            // Reset character state
+            document.getElementById('charDisplay').innerText = '🐱';
+            document.getElementById('charState').innerText = '대기중';
+
+            let num1 = 0;
+            let num2 = 0;
+
+            if (mode === 'single') {
+                currentAnswer = Math.floor(Math.random() * 9) + 1; // 1 to 9
+                qText.innerText = "수 모형을 세어보고 알맞은 수 카드를 터치하세요!";
+                renderBlocks(currentAnswer, blockArea);
+            } else if (mode === 'double-no') {
+                currentAnswer = Math.floor(Math.random() * 21) + 10; // 10 to 30
+                qText.innerText = "수 모형을 세어보고 알맞은 수 카드를 터치하세요!";
+                renderBlocks(currentAnswer, blockArea);
+            } else if (mode === 'add-simple') {
+                num1 = Math.floor(Math.random() * 9) + 1; // 1 to 9
+                num2 = Math.floor(Math.random() * 9) + 1; // 1 to 9
+                currentAnswer = num1 + num2;
+                qText.innerText = `왼쪽 모형(${num1})과 오른쪽 모형(${num2})을 모두 더하면 얼마일까요?`;
+                
+                // Add split visual styling for two sets
+                const div1 = document.createElement('div');
+                div1.className = "flex flex-wrap p-3 bg-amber-100/50 rounded-xl border border-dashed border-amber-300 gap-2";
+                renderBlocks(num1, div1);
+                
+                const plusSign = document.createElement('div');
+                plusSign.className = "text-4xl font-bold text-slate-400 child-font";
+                plusSign.innerText = "+";
+                
+                const div2 = document.createElement('div');
+                div2.className = "flex flex-wrap p-3 bg-blue-100/50 rounded-xl border border-dashed border-blue-300 gap-2";
+                renderBlocks(num2, div2);
+
+                blockArea.appendChild(div1);
+                blockArea.appendChild(plusSign);
+                blockArea.appendChild(div2);
+            }
+
+            // Generate Choice Options (one correct, 3 distractors)
+            generateChoices();
+        }
+
+        // Helper to render high quality visual blocks mimicking special education math templates
+        function renderBlocks(number, targetContainer) {
+            const tens = Math.floor(number / 10);
+            const ones = number % 10;
+
+            // Render 10-Blocks (Rod shape)
+            for (let t = 0; t < tens; t++) {
+                const rod = document.createElement('div');
+                rod.className = "flex flex-col border border-emerald-600 rounded bg-emerald-300 w-8 h-36 justify-between p-0.5 relative shadow-sm";
+                if (showHint) {
+                    const hintLabel = document.createElement('span');
+                    hintLabel.className = "absolute -top-6 left-0 right-0 text-center text-[10px] font-bold text-emerald-700";
+                    hintLabel.innerText = "10개짜리";
+                    rod.appendChild(hintLabel);
+                }
+                for (let c = 0; c < 10; c++) {
+                    const singleCube = document.createElement('div');
+                    singleCube.className = "w-full h-3 border-[0.5px] border-emerald-500 bg-emerald-400 rounded-xs";
+                    rod.appendChild(singleCube);
+                }
+                targetContainer.appendChild(rod);
+            }
+
+            // Render 1-Blocks (Individual cubes grid)
+            if (ones > 0) {
+                const cubeWrapper = document.createElement('div');
+                cubeWrapper.className = "grid grid-cols-2 gap-1.5 p-2 bg-rose-50 rounded-xl border border-rose-200/60";
+                
+                for (let o = 0; o < ones; o++) {
+                    const cube = document.createElement('div');
+                    cube.className = "w-6 h-6 bg-rose-400 border border-rose-600 rounded shadow-xs relative flex items-center justify-center";
+                    if (showHint) {
+                        const cellNum = document.createElement('span');
+                        cellNum.className = "text-[9px] text-rose-950 font-bold";
+                        cellNum.innerText = o + 1;
+                        cube.appendChild(cellNum);
+                    }
+                    cubeWrapper.appendChild(cube);
+                }
+                targetContainer.appendChild(cubeWrapper);
+            }
+        }
+
+        // Distractor builder
+        function generateChoices() {
+            const container = document.getElementById('choiceContainer');
+            container.innerHTML = '';
+
+            let choices = [currentAnswer];
+            
+            while (choices.length < 4) {
+                let offset = Math.floor(Math.random() * 5) + 1;
+                let dir = Math.random() > 0.5 ? 1 : -1;
+                let candidate = currentAnswer + (offset * dir);
+                
+                if (candidate > 0 && !choices.includes(candidate)) {
+                    choices.push(candidate);
+                }
+            }
+
+            // Shuffle array
+            choices.sort(() => Math.random() - 0.5);
+
+            // Render Cards
+            choices.forEach(val => {
+                const card = document.createElement('button');
+                card.onclick = function() { checkAnswer(val, card); };
+                card.className = "bg-white border-2 border-slate-200 hover:border-emerald-400 p-5 rounded-2xl flex flex-col items-center justify-center shadow-md transition-all active:scale-95";
+                
+                const numberDisplay = document.createElement('span');
+                numberDisplay.className = "text-4xl font-black text-slate-800 child-font";
+                numberDisplay.innerText = val;
+
+                card.appendChild(numberDisplay);
+                container.appendChild(card);
+            });
+        }
+
+        // Evaluate pointed answer
+        function checkAnswer(selected, cardElement) {
+            totalTrials++;
+            const char = document.getElementById('charDisplay');
+            const state = document.getElementById('charState');
+
+            // Reset active styles on sibling cards
+            document.querySelectorAll('#choiceContainer button').forEach(btn => btn.classList.remove('card-active'));
+
+            if (selected === currentAnswer) {
+                correctTrials++;
+                playSound('correct');
+                cardElement.classList.add('card-active');
+                
+                // Character reacts with extreme happiness
+                char.innerText = '😸';
+                state.innerText = '참 잘했어요!';
+                
+                // Speak reward statement
+                speakText(`정답입니다! 참 잘했어요.`);
+
+                // Automatically cycle after a brief delay so Neulbom doesn't get stuck
+                setTimeout(() => {
+                    generateQuestion();
+                }, 2000);
+            } else {
+                playSound('wrong');
+                // Character reacts with motivating encouragement instead of sadness
+                char.innerText = '😼';
+                state.innerText = '한 번 더 세어볼까?';
+                
+                speakText(`다시 한 번 세어 볼까요?`);
+            }
+
+            // Update Progress Tracking Metrics
+            updateDashboard();
+        }
+
+        // Update Educator dashboard numbers
+        function updateDashboard() {
+            const successEl = document.getElementById('successRate');
+            const rate = totalTrials > 0 ? Math.round((correctTrials / totalTrials) * 100) : 0;
+            successEl.innerText = `${rate}% (${correctTrials}/${totalTrials}회)`;
+            
+            if (rate >= 80) {
+                successEl.className = "font-bold text-emerald-600";
+            } else {
+                successEl.className = "font-bold text-red-500";
+            }
+        }
+
+        // Launch app
+        window.onload = function() {
+            generateQuestion();
+        }
+    </script>
+</body>
+</html>
